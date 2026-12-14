@@ -59,6 +59,34 @@
             window.scrollTo(0, 0);
         });
     </script>
+    <script>
+        /* The Hugging Face demos further down focus their text box as soon as
+           they load, and a focused iframe is scrolled into view: the page used
+           to jump to them a few seconds after it opened. When an iframe takes
+           focus on its own, put the scroll back where the reader left it and
+           hand focus back to the page. A click into a demo is unaffected: that
+           iframe is already on screen, so focusing it does not move the page. */
+        (function () {
+            var lastY = window.scrollY, tookFocusAt = -1e9;
+            function restore(y, frame) {
+                if (Math.abs(window.scrollY - y) <= 120) return;
+                window.scrollTo(0, y);
+                if (document.activeElement === frame) frame.blur();   /* keys scroll the page again */
+            }
+            window.addEventListener('scroll', function () {
+                if (performance.now() - tookFocusAt > 400) lastY = window.scrollY;
+            }, { passive: true });
+            window.addEventListener('blur', function () {
+                var el = document.activeElement;
+                if (!el || el.tagName !== 'IFRAME') return;
+                var y = lastY;
+                tookFocusAt = performance.now();
+                requestAnimationFrame(function () { restore(y, el); });
+                setTimeout(function () { restore(y, el); }, 120);
+                setTimeout(function () { restore(y, el); }, 350);
+            });
+        })();
+    </script>
 
     <!-- Title Page -->
     <div class="container blog" id="first-content" style="background-color: #E0E4E6;">
